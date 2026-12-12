@@ -25,7 +25,9 @@ def changed_ranges(old: str, new: str, path: str) -> dict[str, list[tuple[int, i
     """file -> list of (start, end) line ranges touched in the new tree."""
     diff = subprocess.run(
         ["git", "diff", "--unified=0", f"{old}..{new}", "--", path],
-        capture_output=True, text=True, check=True,
+        capture_output=True,
+        text=True,
+        check=True,
     ).stdout
 
     ranges: dict[str, list[tuple[int, int]]] = {}
@@ -55,7 +57,8 @@ def touches(ranges: dict[str, list[tuple[int, int]]], file: str, line: int) -> b
 def run_bandit() -> list[dict]:
     out = subprocess.run(
         ["bandit", "-r", "src/", "-f", "json", "-q"],
-        capture_output=True, text=True,
+        capture_output=True,
+        text=True,
     ).stdout
     return json.loads(out).get("results", []) if out.strip() else []
 
@@ -63,7 +66,8 @@ def run_bandit() -> list[dict]:
 def run_semgrep() -> list[dict]:
     out = subprocess.run(
         ["semgrep", "--config", "p/python", "src/", "--json", "-q"],
-        capture_output=True, text=True,
+        capture_output=True,
+        text=True,
     ).stdout
     return json.loads(out).get("results", []) if out.strip() else []
 
@@ -79,14 +83,8 @@ def main() -> int:
     bandit_findings = run_bandit()
     semgrep_findings = run_semgrep()
 
-    new_bandit = [
-        r for r in bandit_findings
-        if touches(ranges, r["filename"], r["line_number"])
-    ]
-    new_semgrep = [
-        r for r in semgrep_findings
-        if touches(ranges, r["path"], r["start"]["line"])
-    ]
+    new_bandit = [r for r in bandit_findings if touches(ranges, r["filename"], r["line_number"])]
+    new_semgrep = [r for r in semgrep_findings if touches(ranges, r["path"], r["start"]["line"])]
 
     print(f"bandit:  {len(bandit_findings)} total, {len(new_bandit)} in changed code")
     print(f"semgrep: {len(semgrep_findings)} total, {len(new_semgrep)} in changed code")
